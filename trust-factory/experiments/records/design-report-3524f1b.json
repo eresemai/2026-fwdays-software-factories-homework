@@ -1,0 +1,37 @@
+{
+  "id": "DS-01",
+  "sha": "3524f1b10182ef5ff6a28c7a410b2b861e69ccf8",
+  "base": "http://localhost:4319",
+  "pass": true,
+  "passed": 3,
+  "total": 3,
+  "results": [
+    {
+      "route": "/contact",
+      "width": 360,
+      "pass": true,
+      "overflow": 0,
+      "blocking": [],
+      "unlabeled": [],
+      "screenshot": "_contact-360.png"
+    },
+    {
+      "route": "/contact",
+      "width": 768,
+      "pass": true,
+      "overflow": 0,
+      "blocking": [],
+      "unlabeled": [],
+      "screenshot": "_contact-768.png"
+    },
+    {
+      "route": "/contact",
+      "width": 1280,
+      "pass": true,
+      "overflow": 0,
+      "blocking": [],
+      "unlabeled": [],
+      "screenshot": "_contact-1280.png"
+    }
+  ]
+}
