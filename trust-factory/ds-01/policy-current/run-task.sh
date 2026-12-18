@@ -3,7 +3,7 @@
 #   run-task.sh prepare <ID>            entry checks, then an isolated worktree + branch agent/<ID>-aN from the base
 #   run-task.sh check <ID> <dir>        tf gate on the candidate, report required for the same SHA, run record JSON
 #   run-task.sh review <ID> <sha>       admits the (paid) verifier only for a SHA the gate accepted
-#   run-task.sh trace <ID>              requirement hash -> attempt -> SHA -> design report -> verdict, all must agree
+#   run-task.sh trace <ID> [record]     approved requirement at the attempt's base -> attempt -> report -> verdict (TF_PR=<n>)
 #   run-task.sh cost <ID> <N> <item> <value> <source>   add a cost to attempt N (6.3), see docs below
 # Cost items (written into attempt-N.json; unknown stays null, never 0):
 #   model_cost_usd   author model spend; source: reported (e.g. total_cost_usd of claude -p --output-format json) or estimated
@@ -70,7 +70,12 @@ case "$cmd" in
       printf '%s' "$card" | grep -q '^## Rollback' || refuse prepare "high-risk task $id has no ## Rollback section"
     fi
     limit="$(git -C "$repo" show "$base:.trust-factory/env.json" | jq -r '.trust.max_open_reviews // 3')"
-    open="${TF_OPEN_REVIEWS:-$(gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | startswith("agent/"))] | length' 2>/dev/null || echo 0)}"
+    # A failed lookup is not an empty queue: refuse instead of guessing (fail closed). TF_OPEN_REVIEWS overrides the lookup.
+    if [ -n "${TF_OPEN_REVIEWS:-}" ]; then open="$TF_OPEN_REVIEWS"
+    else open="$(gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | startswith("agent/"))] | length' 2>/dev/null)" \
+      || refuse prepare "cannot read the review queue (gh api failed): not starting blind" "" 5
+    fi
+    printf '%s' "$open" | grep -Eq '^[0-9]+$' || refuse prepare "review queue size is not a number: '$open'" "" 5
     [ "$open" -ge "$limit" ] && refuse prepare "review queue full ($open/$limit open agent PRs): wait for a review to close" "" 6
     [ "$count" -ge "$max" ] && refuse prepare "attempt limit reached ($count/$max): a human decides" "" 4
     n=$((count + 1))
@@ -88,12 +93,18 @@ case "$cmd" in
     dir="${3:?candidate dir}"
     [ "$count" -ge "$max" ] && refuse check "attempt limit reached ($count/$max): a human decides" "" 4
     n=$((count + 1))
+    mc="${TF_MODEL_COST_USD:-}"
+    [ -z "$mc" ] || printf '%s' "$mc" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || refuse check "TF_MODEL_COST_USD must be a number >= 0, got '$mc'"
     sha="$(git -C "$dir" rev-parse HEAD)"; base_sha="$(git -C "$dir" rev-parse "$base")"
+    # The verdict names a commit, so the tested tree must be exactly that commit: no uncommitted or untracked files.
+    [ -z "$(git -C "$dir" status --porcelain --untracked-files=normal)" ] || refuse check "candidate tree has uncommitted changes: commit them, the verdict must name the tested code" "$sha"
     ev="$runs/a$n-${sha:0:7}"; mkdir -p "$ev"
+    # Run the gate program from the base, never the candidate's own copy: the author cannot change who judges it.
+    git -C "$repo" show "$base:.trust-factory/bin/tf.js" > "$ev/tf.js" 2>/dev/null || refuse check "no .trust-factory/bin/tf.js on $base" "$sha"
     event check STARTED "attempt $n" "$sha"
     started="$(date -u +%FT%TZ)"; t0=$(date +%s)
     ( cd "$dir" && TF_EVIDENCE_DIR="$ev/design" TF_HEAD_REF="$(git -C "$dir" rev-parse --abbrev-ref HEAD)" \
-        timeout "${TF_GATE_TIMEOUT:-900}" bun .trust-factory/bin/tf.js gate --base-ref "$base" ) > "$ev/gate.log" 2>&1
+        timeout "${TF_GATE_TIMEOUT:-900}" bun "$ev/tf.js" gate --base-ref "$base" ) > "$ev/gate.log" 2>&1
     code=$?; gate_s=$(( $(date +%s) - t0 ))
     line="$(grep -E '^tf-gate: ' "$ev/gate.log" | tail -1)"; [ -n "$line" ] || line="tf-gate: BLOCKED exit $code"
     design="$(grep -E '^[A-Z]+-[0-9]+: (PASS|FAIL)' "$ev/gate.log" | tail -1)"
@@ -112,12 +123,13 @@ case "$cmd" in
       --arg base_sha "$base_sha" --arg cmd "bun .trust-factory/bin/tf.js gate --base-ref $base" --argjson code "$code" \
       --arg gate "$line" --arg design "$design" --arg verdict "$verdict" --arg reason "$reason" --arg ev "$ev" \
       --arg started "$started" --arg finished "$(date -u +%FT%TZ)" --arg run "$run_id" --argjson gate_s "$gate_s" \
-      --arg mc "${TF_MODEL_COST_USD:-}" \
+      --arg mc "$mc" \
       '{task:$task,run:$run,attempt:$attempt,max_attempts:$max,candidate_sha:$sha,base_ref:$base,base_sha:$base_sha,command:$cmd,exit_code:$code,gate:$gate,design:$design,verdict:$verdict,reason:$reason,evidence:$ev,started:$started,finished:$finished,gate_seconds:$gate_s,
         model_cost_usd:(if $mc == "" then null else ($mc|tonumber) end),
         model_cost_source:(if $mc == "" then "unknown" else "reported" end),
         review_cost_usd:null,human_minutes:null}' \
-      > "$runs/attempt-$n.json"
+      > "$runs/attempt-$n.json.tmp" && mv "$runs/attempt-$n.json.tmp" "$runs/attempt-$n.json" \
+      || refuse check "could not write the run record attempt-$n.json: no verdict without a record" "$sha" 2
     event check "$verdict" "$reason" "$sha"
     echo "$verdict  $id attempt $n/$max on ${sha:0:7}  $reason  $design"
     echo "record: $runs/attempt-$n.json"
@@ -132,18 +144,29 @@ case "$cmd" in
     echo "ADMITTED verifier for $sha (paid calls: $paid). Run: /verify-pr <PR>"
     ;;
   trace)
-    card="$(git -C "$repo" show "$base:.trust-factory/tasks/$id.md")"
-    req="$(git -C "$repo" show "$base:.trust-factory/tasks/$id.md" | sha256sum | awk '{print $1}')"
-    rec="${3:-$(ls "$runs"/attempt-*.json | tail -1)}"
-    sha="$(jq -r .candidate_sha "$rec")"; ev="$(jq -r .evidence "$rec")"
+    # Every link is read from what the attempt recorded, not from today's base:
+    # requirement and approval at the attempt's base_sha -> attempt -> design report -> verifier verdict (TF_PR).
+    rec="${3:-$(ls "$runs"/attempt-*.json 2>/dev/null | tail -1)}"
+    [ -n "$rec" ] && [ -f "$rec" ] || refuse trace "no attempt record for $id"
+    sha="$(jq -r .candidate_sha "$rec")"; ev="$(jq -r .evidence "$rec")"; bsha="$(jq -r .base_sha "$rec")"
+    req="$(git -C "$repo" show "$bsha:.trust-factory/tasks/$id.md" 2>/dev/null | sha256sum | awk '{print $1}')"
+    appr="$(git -C "$repo" show "$bsha:.trust-factory/tasks/$id.approved" 2>/dev/null | awk '{print $1}')"
     rsha="$(jq -r .sha "$ev/design/report.json" 2>/dev/null)"
-    echo "requirement $id  sha256 ${req:0:12}  (approved $(git -C "$repo" show "$base:.trust-factory/tasks/$id.approved" | awk '{print substr($1,1,12)}'))"
+    echo "requirement $id  sha256 ${req:0:12} at base ${bsha:0:7}  approved ${appr:0:12}"
     echo "attempt         $(jq -r '.attempt' "$rec")  verdict $(jq -r .verdict "$rec")  candidate $sha"
     echo "design report   $rsha"
+    broken=""
+    [ -n "$appr" ] && [ "$req" = "$appr" ] || broken="requirement at base ${bsha:0:7} is not the approved one"
+    [ "$rsha" = "$sha" ] || broken="${broken:+$broken; }report $rsha is not for candidate $sha"
     pr="${TF_PR:-}"
-    if [ -n "$pr" ]; then vsha="$(gh api "repos/{owner}/{repo}/issues/$pr/comments" --jq '[.[].body | select(startswith("tf-verify:"))] | last' 2>/dev/null | sed -nE 's/.* on ([0-9a-f]{40}).*/\1/p' | head -1)"; echo "verdict (PR $pr) $vsha"; else vsha="$sha"; fi
-    if [ "$rsha" = "$sha" ] && [ "$vsha" = "$sha" ]; then echo "LINKED   one SHA from requirement to verdict"; event trace LINKED "" "$sha"
-    else echo "BROKEN   SHAs differ: record $sha, report $rsha, verdict $vsha"; event trace BROKEN "" "$sha"; exit 1; fi
+    if [ -n "$pr" ]; then
+      vsha="$(gh api "repos/{owner}/{repo}/issues/$pr/comments" --jq '[.[].body | select(startswith("tf-verify:"))] | last' 2>/dev/null | sed -nE 's/.* on ([0-9a-f]{40}).*/\1/p' | head -1)"
+      echo "verdict (PR $pr) ${vsha:-none}"
+      [ "$vsha" = "$sha" ] || broken="${broken:+$broken; }verdict ${vsha:-none} is not for candidate $sha"
+    fi
+    if [ -n "$broken" ]; then echo "BROKEN   $broken"; event trace BROKEN "$broken" "$sha"; exit 1; fi
+    if [ -n "$pr" ]; then echo "LINKED   one SHA from approved requirement to verifier verdict"; event trace LINKED "with verdict PR $pr" "$sha"
+    else echo "LINKED   approved requirement -> attempt -> report (verdict not checked: set TF_PR)"; event trace LINKED "without verdict" "$sha"; fi
     ;;
   cost)
     n="${3:?attempt number}"; item="${4:?item}"; val="${5:?value}"; src="${6:?source: reported|estimated}"

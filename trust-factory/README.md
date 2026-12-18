@@ -56,7 +56,8 @@ git revert --no-edit -m 1 eb723c1                       # повертає де�
 bash ../site/.trust-factory/run-task.sh check DS-01 .   # REJECTED, DS-01: FAIL 0/3, exit 1
 git revert --no-edit HEAD                               # повертає виправлення
 bash ../site/.trust-factory/run-task.sh check DS-01 .   # ACCEPTED_BY_GATE, DS-01: PASS 3/3, exit 0
-bash ../site/.trust-factory/run-task.sh trace DS-01     # LINKED
+bash ../site/.trust-factory/run-task.sh trace DS-01     # LINKED: вимога -> спроба -> звіт (вердикт не перевірено)
+TF_PR=<номер PR> bash ../site/.trust-factory/run-task.sh trace DS-01   # плюс SHA вердикту верифікатора з PR
 ```
 
 Записи спроб з'являються в `../tf-runs/DS-01/`. Інші команди наведено в [docs/experiments.md](docs/experiments.md) і логах.

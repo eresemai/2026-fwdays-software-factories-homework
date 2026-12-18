@@ -14,14 +14,14 @@ const rate = cfg.human_rate_usd_per_hour ?? null;
 let usd = 0, unknown = [], minutes = 0, gateS = 0;
 const accepted = new Set();
 for (const r of rows) {
-  for (const k of ['model_cost_usd', 'ci_cost_usd', 'review_cost_usd']) {
-    if (!(k in r)) continue;
-    if (r[k] === null) unknown.push(`${k}@${String(r.candidate_sha ?? r.id).slice(0, 7)}`); else usd += r[k];
+  const at = String(r.candidate_sha ?? r.id).slice(0, 7);
+  // Required items: a missing field is unknown, exactly like null (never silently 0). ci_cost_usd is optional.
+  for (const k of ['model_cost_usd', 'review_cost_usd', 'ci_cost_usd']) {
+    if (k === 'ci_cost_usd' && !(k in r)) continue;
+    if (r[k] === null || r[k] === undefined) unknown.push(`${k}@${at}`); else usd += r[k];
   }
-  if ('human_minutes' in r) {
-    if (r.human_minutes === null) unknown.push(`human_minutes@${String(r.candidate_sha).slice(0, 7)}`);
-    else { minutes += r.human_minutes; if (rate === null) unknown.push('human_rate_usd_per_hour'); else usd += (r.human_minutes / 60) * rate; }
-  }
+  if (r.human_minutes === null || r.human_minutes === undefined) unknown.push(`human_minutes@${at}`);
+  else { minutes += r.human_minutes; if (rate === null) unknown.push('human_rate_usd_per_hour'); else usd += (r.human_minutes / 60) * rate; }
   gateS += r.gate_seconds ?? 0;
   if (String(r.verdict).startsWith('ACCEPTED')) accepted.add(r.candidate_sha ?? r.id);
 }

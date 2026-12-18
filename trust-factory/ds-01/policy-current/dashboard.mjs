@@ -3,7 +3,8 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const [dir, out] = process.argv.slice(2);
-const tasks = readdirSync(dir).filter((t) => existsSync(join(dir, t, 'events.jsonl')) || readdirSync(join(dir, t)).some((f) => f.startsWith('attempt-')));
+const tasks = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+  .filter((t) => existsSync(join(dir, t, 'events.jsonl')) || readdirSync(join(dir, t)).some((f) => f.startsWith('attempt-')));
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 let rows = '', events = '', tally = { ACCEPTED_BY_GATE: 0, REJECTED: 0, BLOCKED: 0 };
 for (const t of tasks) {

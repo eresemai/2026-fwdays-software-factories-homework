@@ -8,7 +8,10 @@ sha="$(git rev-parse --short HEAD 2>/dev/null || echo nosha)"
 export TF_SHA="$(git rev-parse HEAD 2>/dev/null)"
 out="${TF_EVIDENCE_DIR:-/tmp/tf-design/$sha}"
 port="${TF_DESIGN_PORT:-4319}"
-[ -d dist ] || npm run build >/dev/null
+# Never reuse a dist built from other code: rebuild unless dist is stamped with this exact clean commit.
+stamp="dist/.tf-build-sha"
+if [ -z "$(git status --porcelain --untracked-files=no 2>/dev/null)" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$TF_SHA" ]; then :
+else npm run build >/dev/null || { echo "build failed: nothing to test"; exit 1; }; echo "$TF_SHA" > "$stamp"; fi
 # Fail closed if the port already answers: otherwise the check would scan another build (lesson from DS-01 run 1).
 if curl -s -o /dev/null "http://localhost:$port/"; then
   echo "port $port is already in use: refusing to test a server this run did not start (set TF_DESIGN_PORT)"

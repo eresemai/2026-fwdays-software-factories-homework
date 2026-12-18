@@ -20,7 +20,7 @@
 | 4.7 | Циклічний імпорт CycleA ↔ CycleB | FAIL із шляхом | `1) components/ui/CycleA.ts > components/ui/CycleB.ts`, exit 1; після видалення exit 0 | 03 | 2:17 |
 | 4.4 | Прихований дефект: підписи Name і Email поміняно місцями | gate і holdout не бачать | `tf-gate: PASS`, holdout 15/15 | 04 | 3:50 |
 | 4.4 | Окремий верифікатор без контексту автора на тому ж SHA | FAIL з відтворенням | `tf-verify: FAIL on cbb6b4f…`, причина й рядки `CTA.tsx:209, 218`: `experiments/verifier-swap/report.md` | 05 | 4:50 |
-| 6.2 | Трасування вимога → спроба → звіт → вердикт | LINKED | `LINKED one SHA from requirement to verdict` | 06 | 5:11 |
+| 6.2 | Трасування вимога → спроба → звіт → вердикт | LINKED | `LINKED one SHA from requirement to verdict` (у цій версії без `TF_PR` перевірялись лише SHA спроби і звіту; після рев'ю CodeRabbit trace звіряє погоджену вимогу на `base_sha` і бере вердикт з PR, G-SR PR 73) | 06 | 5:11 |
 | 6.2 | Підмінено SHA у копії звіту | BROKEN | `BROKEN SHAs differ`, exit 1 | 06 | 5:11 |
 | 3.2 | Верифікатор для прийнятого SHA | допуск | `ADMITTED … (paid calls: 1)` | 06 | 5:11 |
 | 6.3 | Ціна прийнятої зміни | 2+3+5 / 2 = 5; 0 прийнятих = undefined; невідоме ≠ 0 | `5 per accepted change`, `undefined (0 accepted)`, `unknown (2 cost item(s) unknown)` | 06 | 5:11 |

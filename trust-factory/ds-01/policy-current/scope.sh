@@ -9,7 +9,12 @@
 # from the PR) or the checked-out branch. Unknown branch (detached, no TF_HEAD_REF): limited, fail closed.
 set -u
 base="${TF_BASE_REF:-origin/main}"
-task="$(git show "$base:.trust-factory/tasks/active" 2>/dev/null | tr -d '[:space:]')"
+# Fail closed when git cannot answer: an unreadable base is not "no active task".
+git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "scope: base $base not available; failing closed"; exit 1; }
+task=""
+if git cat-file -e "$base:.trust-factory/tasks/active" 2>/dev/null; then
+  task="$(git show "$base:.trust-factory/tasks/active" | tr -d '[:space:]')" || { echo "scope: cannot read tasks/active on $base; failing closed"; exit 1; }
+fi
 if [ -z "$task" ]; then
   echo "scope: no active task on $base; not limited"
   exit 0
@@ -21,6 +26,7 @@ case "$ref" in
   *) echo "scope: branch $ref is not task $task (agent/${task}-*); not limited"; exit 0 ;;
 esac
 allowed="$(git show "$base:.trust-factory/tasks/${task}.allowed" 2>/dev/null)" || { echo "scope: ${task}.allowed missing on $base; failing closed"; exit 1; }
+changed="$(git diff --name-only "$base"...HEAD)" || { echo "scope: git diff $base...HEAD failed; failing closed"; exit 1; }
 bad=0
 while IFS= read -r f; do
   [ -z "$f" ] && continue
@@ -31,6 +37,6 @@ while IFS= read -r f; do
     case "$f" in $g) ok=1;; esac
   done <<< "$allowed"
   if [ $ok -eq 0 ]; then echo "OUT OF SCOPE  $f (task $task)"; bad=1; fi
-done < <(git diff --name-only "$base"...HEAD)
+done <<< "$changed"
 [ $bad -eq 0 ] && echo "scope: every change is inside ${task}.allowed"
 exit $bad

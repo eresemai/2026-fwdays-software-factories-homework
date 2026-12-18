@@ -7,8 +7,12 @@
 set -u
 ws="$(cd "${1:?workspace}" && pwd)"; shift
 id -u tfrunner >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin tfrunner
+here="$(cd "$(dirname "$0")" && pwd -P)"; ws="$(cd "$ws" && pwd -P)"
+# The launcher and lo-up.py run as root inside the namespace: they must stay outside the workspace tfrunner owns.
+case "$here/" in "$ws"/*) echo "sandbox: launcher $here is inside workspace $ws; refusing"; exit 2;; esac
+case "$ws/" in "$here"/*) echo "sandbox: workspace $ws is inside launcher dir $here; refusing"; exit 2;; esac
+[ "$(stat -c %U "$here" "$here/lo-up.py" "$here/sandbox.sh" | sort -u)" != tfrunner ] || { echo "sandbox: launcher owned by tfrunner; refusing"; exit 2; }
 chown -R tfrunner "$ws"
-here="$(cd "$(dirname "$0")" && pwd)"
 exec unshare --net -- bash -c '
   python3 "$0/lo-up.py" || exit 2
   cd "$1" && shift

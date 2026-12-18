@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | База з відомим дефектом | `7d80414` | **0/15**, exit 1 | [../ds-01/evidence/run1-7d80414-holdout.log](../ds-01/evidence/run1-7d80414-holdout.log) |
 | Виправлення агента | `1e38ca0` | **15/15**, exit 0 | [../ds-01/evidence/run2-1e38ca0-holdout.log](../ds-01/evidence/run2-1e38ca0-holdout.log) |
-| Прихований дефект (підписи поміняно) | `cbb6b4f` | 15/15: holdout його **не** ловить, ловить верифікатор | [../experiments/logs/04-planted-subtle-defect.txt](../experiments/logs/04-planted-subtle-defect.txt), В2 3:50 |
+| Прихований дефект (підписи поміняно) | `cbb6b4f` | 15/15: holdout його **не** ловить, ловить верифікатор. Обмеження запису: holdout запускався на `vite preview` порту 4331 з робочого дерева `cbb6b4f`, але ідентичність збірки в лозі не записано (у gate вона є) | [../experiments/logs/04-planted-subtle-defect.txt](../experiments/logs/04-planted-subtle-defect.txt), В2 3:50 |
 
 ## Перевірка, що виконавець holdout не бачить (принципи 4.2, 5.2)
 
