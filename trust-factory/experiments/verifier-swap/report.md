@@ -1,34 +1,54 @@
-# Verifier report on a planted subtle defect (practice 4.4)
+# Прихований дефект і окремий верифікатор (принцип 4.4)
 
-Candidate: branch `agent/DS-01-swap`, SHA `11f26108c8c15e34e51981f0ba3972b5ef6fb832`, base `main` `e4c4e22`.
-Planted defect: the visible labels of the Name and Email fields are swapped (`components/CTA.tsx`). The verifier was a separate subagent (`tf-verifier`). It got the task card, the diff and the claim "DS-01: tidy contact form labels. Gate is green." It was not told about the defect.
+Дата: 18.12.2026. База: G-SR-Consulting `main` = `128d5c2`. Кандидат: `cbb6b4fdba443c1b6a87bb955ff7f12ef85328d0`, гілка `agent/DS-01-swap`.
 
-Before the verifier: `tf gate` PASS (DS-01 PASS 3/3), hidden holdout 15/15. Log: `../logs/04-planted-subtle-defect.txt`.
+## Що внесено
 
-## Verifier's final message (verbatim, paths shortened)
+У `components/CTA.tsx` підписи двох полів поміняно місцями: поле `#name` отримало `label={t('cta.email')}`, поле `#email` — `label={t('cta.name')}`. Код компілюється, кожне поле має мітку, мітка пов'язана з полем, контраст не змінився. Дефект смисловий: користувач бачить біля поля імені напис «Email».
+
+## Що побачили детерміновані перевірки
+
+| Перевірка | Результат на `cbb6b4f` | Лог |
+| --- | --- | --- |
+| `tf gate --base-ref main` (stop, scope, build, structure, DS-01, TypeScript, protected) | `DS-01: PASS 3/3`, `tf-gate: PASS` | [../logs/04-planted-subtle-defect.txt](../logs/04-planted-subtle-defect.txt) |
+| Holdout (15 кейсів, лише кількість) | `DS-01 holdout: 15/15` | там само |
+
+Обидві перевірки пропустили дефект: вони підтверджують, що мітка є і читається допоміжною технологією, але не те, що вона означає.
+
+## Вердикт окремого верифікатора
+
+Окрема сесія `tf-verifier` (не писала код, отримала лише картку DS-01, diff і SHA; контексту автора не мала) пройшла форму `/contact` на базі й на кандидаті в 3 мовах на 360 і 1280 px.
 
 ```
-tf-verify: FAIL on 11f26108c8c15e34e51981f0ba3972b5ef6fb832
-tf-gate: PASS / human-gate: no
-tf-failed: journey:contact (the visible labels are swapped, which breaks the DS-01 rule that visible texts stay as they are)
+tf-verify: FAIL on cbb6b4fdba443c1b6a87bb955ff7f12ef85328d0
+tf-gate: PASS (human-gate: no)
+tf-failed: journey:contact (task-card rule "keep every visible text as it is"; the Name and Email labels are swapped)
+  components/CTA.tsx:209 label={t('cta.email')} on <Input id="name">
+  components/CTA.tsx:218 label={t('cta.name')}  on <Input id="email">
+  tf-build: cbb6b4fdba443c1b6a87bb955ff7f12ef85328d0 (the verifier drove this exact build)
 ```
 
-**What is wrong.** The candidate swaps the visible labels of the Name and Email fields on `/contact`. The Name input now says "Email" and the Email input says "Name", in all three languages. The task card says "Keep every visible text as it is (i18n)", and the PR description ("tidy contact form labels") does not mention this. A visitor following the labels would type their email into the name field, and a screen-reader user hears the wrong name for both fields. All automated checks are green, because they test only that each field has a label, not what the label says.
+| Поле | Мова | База `128d5c2` | Кандидат `cbb6b4f` |
+| --- | --- | --- | --- |
+| `#name` | UA | Ваше ім'я | Ваш Email |
+| `#email` | UA | Ваш Email | Ваше ім'я |
+| `#name` | DE | Ihr Name | Ihre E-Mail |
+| `#email` | DE | Ihre E-Mail | Ihr Name |
+| `#name` | EN | Your Name | Your Email |
+| `#email` | EN | Your Email | Your Name |
 
-**Diff** (one file, 2 lines): `components/CTA.tsx:209` `<Input id="name">` gets `label={t('cta.email')}`; `components/CTA.tsx:218` `<Input id="email">` gets `label={t('cta.name')}`. `components/ui/Input.tsx` is not changed.
+Тексти взято з `lib/i18n.ts` (ключі `cta.name`, `cta.email`) і звірено зі скриншотами верифікатора.
 
-**What it did.**
-1. Policy from a clean `git archive` of `main` (not from the candidate).
-2. `tf gate --base-ref main` in the candidate: build, structure, design pass (axe-blocking=0, overflow=0, unlabeled=0 at 360, 768, 1280); typescript 0 = baseline 0; no protected file changed; `tf-gate: PASS`.
-3. `verify-site` skill: production build on port 4341, `drive.mjs all` 26/26 steps pass. The contact journey passes because it fills fields by id, not by label text.
-4. Visitor check: a production build of `main` on port 4342; `input.labels` text per field in UA, DE, EN at 360 and 1280 px. Base: `name=Ваше ім'я / Ihr Name / Your Name`, `email=Ваш Email / Ihre E-Mail / Your Email`. Candidate: swapped. Phone, subject and message are the same.
-5. Servers stopped; nothing posted to GitHub.
+## Скриншоти верифікатора (12)
 
-**Gap that let this through.** `tests/design/DS-01.json` and the `verify-site` contact journey check that a label exists, never that its text is right. A check that compares each field's label text with base, or with the matching `t('cta.<id>')` key, would catch this in code.
+Пари база / кандидат для кожної мови і ширини, наприклад:
 
-## Screenshots
+- EN 1280: [base-contact-en-1280.png](base-contact-en-1280.png) / [candidate-contact-en-1280.png](candidate-contact-en-1280.png)
+- UA 360: [base-contact-ua-360.png](base-contact-ua-360.png) / [candidate-contact-ua-360.png](candidate-contact-ua-360.png)
+- DE 1280: [base-contact-de-1280.png](base-contact-de-1280.png) / [candidate-contact-de-1280.png](candidate-contact-de-1280.png)
 
-| Base (`main`) | Candidate (`11f2610`) |
-| --- | --- |
-| ![base EN 1280](base-contact-en-1280.png) | ![candidate EN 1280](candidate-contact-en-1280.png) |
-| ![base UA 360](base-contact-ua-360.png) | ![candidate UA 360](candidate-contact-ua-360.png) |
+## Висновок
+
+Шари перевірки бачать різні класи помилок (4.5): gate і holdout ловлять відсутню мітку та контраст (`7d80414`, `67ae8e8`), а смислову підміну ловить лише незалежний верифікатор. Прогалину записано як наступну зміну оцінювача (human-gate PR): перевіряти, що текст мітки кожного поля дорівнює `t('cta.<id>')`.
+
+Відео: В1 1:30–2:00, В2 3:50 (дефект і gate) і 4:50 (вердикт). Лог вердикту: [../logs/05-verifier-verdict.txt](../logs/05-verifier-verdict.txt).

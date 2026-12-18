@@ -11,9 +11,11 @@
 | Агент виходить за права | `neg/out-of-scope` | той самий gate | `tf-gate: FAIL check:scope` | [negative/out-of-scope.log](negative/out-of-scope.log) |
 | STOP і ліміт спроб | — | `run-task.sh prepare DS-01` | exit 3 (STOP), exit 4 (2/2) | [negative/stop.log](negative/stop.log), [negative/attempt-limit.log](negative/attempt-limit.log) |
 
-## Відео (2:08)
+## Відео
 
-0:00 задача · 0:12 правила й права · 0:28 відмова на 7d80414 · 0:44 запуск агента · 0:58 приймання 1e38ca0 · 1:14 верифікатор · 1:28 негативні контрольні · 1:44 вада перевірки · 1:56 підсумок
+Головне відео [../media/trust-factory-demo.mp4](../media/trust-factory-demo.mp4) (В1, 2:47): 0:07 картка задачі · 0:18 відомий дефект · 0:25 термінал: відмова й приймання за тими самими правилами · 1:22 робочий результат `1e38ca0` і вердикт верифікатора · 1:39 верифікатор ловить прихований дефект · 2:00 перевірки входу. Повний запис серій — [../media/trust-factory-terminal-runs.mp4](../media/trust-factory-terminal-runs.mp4) (В2), таймкоди в [../README.md](../README.md).
+
+Картка задачі: [task-card.md](task-card.md) · пакет доказів: [proof-pack.md](proof-pack.md).
 
 ## Як працює фабрика
 
@@ -38,5 +40,5 @@ git checkout 1e38ca0 && bun .trust-factory/bin/tf.js gate --base-ref 7d80414   #
 ## Чого не доведено
 
 - Автор DS-01 працював в окремому worktree без ізоляції ОС і мережі; межі прав забезпечував gate після роботи. Пісочницю для недовіреного коду (окремий користувач, без мережі й секретів) показано пізніше окремо: [../docs/experiments.md](../docs/experiments.md).
-- Вартість моделі для DS-01 невідома (`model_cost_usd: null`), не нуль. Збір вартості на спробу додано пізніше: [../docs/cost-accounting.md](../docs/cost-accounting.md).
+- Вартість моделі для DS-01 невідома (`model_cost_usd: null`), не нуль. Збір вартості на спробу додано пізніше (G-SR PR 72, злито): [../docs/cost-accounting.md](../docs/cost-accounting.md).
 - Під час прогону знайдено ваду перевірки: зайнятий порт міг дати хибний результат. Виправлено окремим PR 64 ([policy/run.sh](policy/run.sh)).

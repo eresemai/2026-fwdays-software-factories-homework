@@ -1,6 +1,6 @@
 # Облік вартості: чи вигідна фабрика (принцип 6.3)
 
-Реалізація: G-SR-Consulting PR 72 (`.trust-factory/run-task.sh`, `tests/factory/ledger.mjs`, `.trust-factory/env.json`). PR змінює `.trust-factory/`, тому має мітку `human-gate` і зливає його людина.
+Реалізація: G-SR-Consulting PR 72 (`.trust-factory/run-task.sh`, `tests/factory/ledger.mjs`, `.trust-factory/env.json`). PR змінює `.trust-factory/`, тому мав мітку `human-gate`; його злила людина 18.12.2026 (`main` = `128d5c2`).
 
 ## Що збирається
 
@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | Відома сума: 2 + 3 + 5 за 3 спроби, 2 прийняті | `5 per accepted change` | `experiments/logs/06-trace-ledger-secrets-dashboard.txt` |
 | 0 прийнятих | `undefined (0 accepted)` | там само |
-| Реальна спроба: gate 28 с, модель 0.18 (reported), верифікатор 0.35 (estimated), людина 6 хв | без ставки: `unknown (human_rate_usd_per_hour)` | `experiments/logs/08-cost-per-attempt.txt`, `experiments/records/cost-demo-attempt-1.json` |
+| Реальна спроба: gate 33 с, модель 0.18 (reported), верифікатор 0.35 (estimated), людина 6 хв | без ставки: `unknown (human_rate_usd_per_hour)` | `experiments/logs/08-cost-per-attempt.txt`, `experiments/records/cost-demo-attempt-1.json` |
 | Те саме зі ставкою 50 USD/год і ручною зміною 60 хв | `5.53 per accepted change`, ручна `50`, `cheaper (11.06% of manual)` | там само |
 
 Суми 0.18 і 0.35 у демонстрації введено вручну, щоб показати механізм. Фактичну вартість DS-01 не виміряно: автор працював як субагент Claude Code, і ціну цього виклику окремо не отримано, тому в записах DS-01 вона `null`, а не 0.

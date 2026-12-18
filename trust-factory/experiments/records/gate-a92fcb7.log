@@ -1,7 +1,7 @@
 == checks (.trust-factory/env.json)
 + npm ci
 
-added 434 packages, and audited 435 packages in 7s
+added 434 packages, and audited 435 packages in 6s
 
 86 packages are looking for funding
   run `npm fund` for details
@@ -50,7 +50,7 @@ dist/assets/blogStorage-CANI2GBA.js         27.06 kB │ gzip:   8.93 kB
 dist/assets/ContactPage-BeRSJuGs.js         45.71 kB │ gzip:  16.13 kB
 dist/assets/AdminPage-BCdKXndk.js          270.40 kB │ gzip:  72.57 kB
 dist/assets/index-Dab_nEUz.js              504.84 kB │ gzip: 158.48 kB
-✓ built in 4.12s
+✓ built in 4.23s
 [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
 Browserslist: browsers data (caniuse-lite) is 13 months old. Please run:
   npx update-browserslist-db@latest
@@ -64,7 +64,7 @@ Browserslist: browsers data (caniuse-lite) is 13 months old. Please run:
 OK    build
 ::group::structure: bash tests/factory/structure.sh
 - Finding files
-Processed 90 files (1s) (1 warning)
+Processed 90 files (1.2s) (1 warning)
 ✔ No circular dependency found!
 structure: no circular import
 ::endgroup::
@@ -74,7 +74,7 @@ PASS  /contact @360px  axe-blocking=0 overflow=0px unlabeled=0
 PASS  /contact @768px  axe-blocking=0 overflow=0px unlabeled=0
 PASS  /contact @1280px  axe-blocking=0 overflow=0px unlabeled=0
 DS-01: PASS 3/3
-evidence: /tmp/exp/tf-runs/DS-01/a2-3524f1b/design (commit 3524f1b)
+evidence: /tmp/exp/tf-runs/DS-01/a2-a92fcb7/design (commit a92fcb7)
 ::endgroup::
 OK    design
 == ratchet
