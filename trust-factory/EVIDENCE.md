@@ -12,3 +12,4 @@
 Ціна: (2+3+5)/2=5; 0 прийнятих undefined; unknown!=0; gate 33 с; 5.53 vs ручна 50
 CSV-01: STOP NOT_EARNED; свій кейс нова серія REJECTED 0/4, ACCEPTED 4/4
 Логи: experiments/logs/01..09, записи: experiments/records/, відео media/
+Додано 26.12: docs/after-submission.md (29 двійок, 6 одиниць), логи evidence-2026-12-26/01..08
